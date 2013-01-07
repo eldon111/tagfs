@@ -16,7 +16,9 @@ public interface TagIndex extends Serializable {
 
 	public Tag[] getTags(String... tagStrings);
 
-	public Tag[] getAllTags();
+	public String[] getAllTagNames();
 
-	public Tag[] findReferencesTo(String tagString);
+	public String[] findReferencesTo(String tagString);
+
+	public void printInfo();
 }

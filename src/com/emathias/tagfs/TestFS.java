@@ -2,9 +2,10 @@ package com.emathias.tagfs;
 
 import java.io.File;
 import java.nio.ByteBuffer;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Iterator;
 
 import net.fusejna.DirectoryFiller;
 import net.fusejna.ErrorCodes;
@@ -35,21 +36,20 @@ public class TestFS extends FuseFilesystemAdapterAssumeImplemented {
 		return path.substring(path.lastIndexOf("/") + 1);
 	}
 
-	private Tag[] getTagsFromPath(String path) {
+	private String[] getTagNamesFromPath(String path) {
 		if (path.equals("/")) {
-			return new Tag[] {};
+			return new String[] {};
 		}
 		// Tag[] tagRefs=tags.getTags(path.substring(1).split("/"));
-		return tagIndex.getTags(path.substring(1).split("/"));
+		return path.substring(1).split("/");
 	}
 
-	private Tag[] getFolderTagsFromPath(String path) {
+	private String[] getFolderTagNamesFromPath(String path) {
 		if (path.equals("/")) {
-			return new Tag[] {};
+			return new String[] {};
 		}
 		String[] allTags = path.substring(1).split("/");
-		return Arrays.copyOfRange(tagIndex.getTags(allTags), 0,
-				allTags.length - 1);
+		return Arrays.copyOfRange(allTags, 0, allTags.length - 1);
 	}
 
 	@Override
@@ -73,26 +73,22 @@ public class TestFS extends FuseFilesystemAdapterAssumeImplemented {
 
 		String filename = getFilename(path);
 
-		// System.out.println("Creating file: " + (filesPath + filename));
-		// File newFile = new File(filesPath + filename);
-		//
-		// try {
-		// if (newFile.exists())
-		// newFile.delete();
-		// newFile.createNewFile();
-		// } catch (IOException e) {
-		// e.printStackTrace();
-		// }
-
-		Tag t = tagIndex.addTag(filename, true);
-		// String[] tagRefs = getFolderTagsFromPath(path);
-		Tag[] tagRefs = getFolderTagsFromPath(path);
-		for (Tag tagRef : tagRefs) {
-			t.addReference(tagRef);
-			tagRef.addReference(t);
+		Tag newTag;
+		if (tagIndex.containsTag(filename)) {
+			newTag = tagIndex.getTag(filename);
+		} else {
+			newTag = tagIndex.addTag(filename, true);
+			if (fileIndex.getFile(filename).create(mode, info) != 0)
+				return -ErrorCodes.EACCES;
 		}
 
-		return fileIndex.getFile(filename).create(mode, info);
+		Tag[] tagRefs = tagIndex.getTags(getFolderTagNamesFromPath(path));
+		for (Tag tagRef : tagRefs) {
+			newTag.addReference(tagRef.getName());
+			tagRef.addReference(newTag.getName());
+		}
+
+		return 0;
 	}
 
 	@Override
@@ -102,6 +98,12 @@ public class TestFS extends FuseFilesystemAdapterAssumeImplemented {
 		String filename = getFilename(path);
 
 		if (path != null) {
+
+			if (path.contains("???")) {
+				tagIndex.printInfo();
+				return -ErrorCodes.ENOENT;
+			}
+
 			if (path.equals("/")) {
 				stat.setMode(NodeType.DIRECTORY, true, true, true, true, false,
 						true, true, false, true);
@@ -115,9 +117,9 @@ public class TestFS extends FuseFilesystemAdapterAssumeImplemented {
 			if (tagIndex.getTag(filename).isFile()) {
 				System.out.println("\tThis is a file");
 
-				Tag[] tagRefs = getFolderTagsFromPath(path);
-				for (Tag tagRef : tagRefs) {
-					if (!tagIndex.getTag(filename).containsReference(tagRef))
+				String[] tagNames = getFolderTagNamesFromPath(path);
+				for (String tagName : tagNames) {
+					if (!tagIndex.getTag(filename).containsReference(tagName))
 						return -ErrorCodes.ENOENT;
 				}
 				return fileIndex.getFile(filename).getattr(stat);
@@ -141,39 +143,40 @@ public class TestFS extends FuseFilesystemAdapterAssumeImplemented {
 			return -ErrorCodes.ENOENT;
 		}
 
-		final Tag[] tags = getTagsFromPath(path);
+		final String[] dirNames = getTagNamesFromPath(path);
+		Collection<String> fileNames = new HashSet<String>();
 
-		if (tags.length == 0) { // root dir
-			for (Tag t : tagIndex.getAllTags()) {
-				filler.add(t.getName());
-			}
+		if (dirNames.length == 0) { // root dir
+			filler.add(tagIndex.getAllTagNames());
 			return 0;
-		} else if (tags.length == 1) {
-			for (Tag t : tags) {
-				filler.add(t.getName());
-			}
 		} else {
-			Tag[] retVal = tags[0].getReferences();
+			fileNames.addAll(tagIndex.getTag(dirNames[0]).getRefs());
 
-			for (int i = 1; i < tags.length; i++) {
-				List<Tag> tmp = new ArrayList<Tag>();
-				for (int j = 0; j < tags[i].getReferences().length; j++) {
-
+			for (int i = 1; i < dirNames.length; i++) {
+				Iterator<String> it = fileNames.iterator();
+				while (it.hasNext()) {
+					String file = it.next();
+					if (!tagIndex.getTag(dirNames[i]).containsReference(file)) {
+						it.remove();
+					}
+				}
+				if (fileNames.isEmpty()) {
+					return 0;
 				}
 			}
 		}
 
-		// for (Tag tag : tags) {
-		// System.out.print(" --" + tag.getName());
-		// }
-		// System.out.println();
+		// get directories to display
+		HashSet<String> dirs = new HashSet<String>();
+		for (String fileName : fileNames) {
+			dirs.addAll(tagIndex.getTag(fileName).getRefs());
+		}
+		for (String dirName : dirNames) { // remove tags we are already under
+			dirs.remove(dirName);
+		}
 
-		// File file = new File(filesPath);
-		// if (file.isDirectory()) {
-		// for (File f : file.listFiles()) {
-		// filler.add(f.getName());
-		// }
-		// }
+		filler.add(dirs);
+		filler.add(fileNames);
 
 		return 0;
 	}

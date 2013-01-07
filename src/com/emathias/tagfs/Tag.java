@@ -1,6 +1,7 @@
 package com.emathias.tagfs;
 
 import java.io.Serializable;
+import java.util.Collection;
 
 public interface Tag extends Serializable {
 
@@ -10,11 +11,13 @@ public interface Tag extends Serializable {
 
 	public boolean isFile();
 
-	public void addReference(Tag ref);
+	public void addReference(String ref);
 
-	public void removeReference(Tag ref);
+	public void removeReference(String ref);
 
-	public boolean containsReference(Tag tag);
+	public boolean containsReference(String tag);
 
-	public Tag[] getReferences();
+	public String[] getReferences();
+
+	public Collection<String> getRefs();
 }

@@ -1,5 +1,6 @@
 package com.emathias.tagfs;
 
+import java.util.Collection;
 import java.util.HashSet;
 
 public class HashTag implements Tag {
@@ -8,7 +9,7 @@ public class HashTag implements Tag {
 
 	private String name;
 	private boolean isFile = false;
-	private HashSet<Tag> refs = new HashSet<Tag>();
+	private HashSet<String> refs = new HashSet<String>();
 
 	public HashTag(String name) {
 		this.name = name;
@@ -35,22 +36,27 @@ public class HashTag implements Tag {
 	}
 
 	@Override
-	public void addReference(Tag ref) {
+	public void addReference(String ref) {
 		refs.add(ref);
 	}
 
 	@Override
-	public void removeReference(Tag ref) {
+	public void removeReference(String ref) {
 		refs.remove(ref);
 	}
 
 	@Override
-	public boolean containsReference(Tag tag) {
-		return false;
+	public boolean containsReference(String tag) {
+		return refs.contains(tag);
 	}
 
 	@Override
-	public Tag[] getReferences() {
-		return (Tag[]) refs.toArray();
+	public String[] getReferences() {
+		return refs.toArray(new String[] {});
+	}
+
+	@Override
+	public Collection<String> getRefs() {
+		return refs;
 	}
 }

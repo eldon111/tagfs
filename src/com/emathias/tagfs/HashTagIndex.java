@@ -1,8 +1,6 @@
 package com.emathias.tagfs;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 
 public class HashTagIndex implements TagIndex {
 
@@ -27,10 +25,10 @@ public class HashTagIndex implements TagIndex {
 	@Override
 	public void removeTag(String tagString) {
 		// if tag is a 'dir' we need to remove all references to it
-		Tag tagToRemove = getTag(tagString);
+		// Tag tagToRemove = getTag(tagString);
 		// if (!tagToRemove.isFile()) {
 		for (Tag t : tags.values()) {
-			t.removeReference(tagToRemove);
+			t.removeReference(tagString);
 		}
 		// }
 		tags.remove(tagString);
@@ -56,18 +54,28 @@ public class HashTagIndex implements TagIndex {
 	}
 
 	@Override
-	public Tag[] getAllTags() {
-		return (Tag[]) tags.values().toArray();
+	public String[] getAllTagNames() {
+		return tags.keySet().toArray(new String[] {});
 	}
 
 	@Override
-	public Tag[] findReferencesTo(String tagString) {
-		List<Tag> tagList = new ArrayList<Tag>();
-		Tag tagToFind = getTag(tagString);
+	public String[] findReferencesTo(String tagString) {
+		// List<Tag> tagList = new ArrayList<Tag>();
+		// Tag tagToFind = getTag(tagString);
+		// for (Tag t : tags.values()) {
+		// if (t.containsReference(tagToFind))
+		// tagList.add(t);
+		// }
+		// return (Tag[]) tagList.toArray();
+		return getTag(tagString).getReferences();
+	}
+
+	@Override
+	public void printInfo() {
 		for (Tag t : tags.values()) {
-			if (t.containsReference(tagToFind))
-				tagList.add(t);
+			System.out.println(t.getName());
+			for (String s : t.getReferences())
+				System.out.println("\tRef: " + s);
 		}
-		return (Tag[]) tagList.toArray();
 	}
 }

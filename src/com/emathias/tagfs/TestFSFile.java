@@ -59,6 +59,7 @@ public class TestFSFile {
 			file.createNewFile();
 		} catch (IOException e) {
 			e.printStackTrace();
+			return -ErrorCodes.EACCES;
 		}
 
 		return 0;
