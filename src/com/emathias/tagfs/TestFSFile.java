@@ -113,7 +113,6 @@ public class TestFSFile {
 	}
 
 	public int release(FileInfoWrapper info) {
-
 		try {
 			ch.close();
 		} catch (IOException e) {
@@ -132,8 +131,13 @@ public class TestFSFile {
 	}
 
 	public int mkdir(ModeWrapper mode) {
-
 		file.mkdir();
+		return 0;
+	}
+	
+	// rm
+	public int unlink() {
+		file.delete();
 		return 0;
 	}
 }

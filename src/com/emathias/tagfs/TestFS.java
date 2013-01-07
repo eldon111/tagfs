@@ -387,6 +387,12 @@ public class TestFS extends FuseFilesystemAdapterAssumeImplemented {
 	@Override
 	public int unlink(String path) {
 		System.out.println("unlink");
-		return super.unlink(path);
+		final String filename = getFilename(path);
+		final Tag file = tagIndex.getTag(filename);
+		for (String s : file.getRefs()) {
+			tagIndex.getTag(s).removeReference(filename);
+		}
+		tagIndex.removeTag(filename);
+		return fileIndex.getFile(filename).unlink();
 	}
 }
